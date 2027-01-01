@@ -1,0 +1,13 @@
+name: PR check
+on:
+  pull_request:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Test calc.py
+        run: python3 -c "from calc import add; assert add(2, 3) == 5, 'add is wrong'"
