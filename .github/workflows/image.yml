@@ -1,0 +1,24 @@
+name: Image
+on:
+  pull_request:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  build-scan:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Build image
+        run: docker build --pull -t app:${{ github.sha }} .
+      - name: Test the container
+        run: |
+          docker run -d --name app -p 8080:8080 app:${{ github.sha }}
+          curl --retry 10 --retry-all-errors --retry-delay 1 -fsS http://localhost:8080/api/health
+      - name: Trivy gate (fixable Critical only)
+        uses: aquasecurity/trivy-action@57a97c7e7821a5776cebc9bb87c984fa69cba8f1 # v0.35.0
+        with:
+          image-ref: app:${{ github.sha }}
+          severity: CRITICAL
+          ignore-unfixed: true
+          exit-code: "1"
